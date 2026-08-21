@@ -1,0 +1,333 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrganizationPlan {
+  STARTER
+  BUSINESS
+  PRO
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum VehicleStatus {
+  INTAKE
+  IN_PREPARATION
+  BLOCKED
+  READY
+  ARCHIVED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum StageStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+  SKIPPED
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  BLOCKED
+  COMPLETED
+  CANCELED
+}
+
+enum IntakeServiceHistory {
+  YES
+  NO
+  UNKNOWN
+}
+
+enum IssueCategory {
+  TECHNICAL
+  DAMAGE
+  INTERIOR
+  TIRES
+  RIMS
+  ELECTRONICS
+  DOCUMENTS
+  OTHER
+}
+
+enum PhotoType {
+  FRONT
+  REAR
+  LEFT
+  RIGHT
+  INTERIOR
+  DASHBOARD
+  DAMAGE
+  TASK
+  OTHER
+}
+
+model User {
+  id            String               @id @default(cuid())
+  firstName     String
+  lastName      String
+  email         String               @unique
+  passwordHash  String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+  memberships   OrganizationMember[]
+  managedCars   Vehicle[]            @relation("VehicleManager")
+  assignedTasks Task[]               @relation("TaskAssignedTo")
+  createdTasks  Task[]               @relation("TaskCreatedBy")
+  notes         VehicleNote[]
+  photos        VehiclePhoto[]
+  activities    ActivityLog[]
+}
+
+model Organization {
+  id                 String             @id @default(cuid())
+  name               String
+  slug               String             @unique
+  logoUrl            String?
+  phone              String?
+  email              String?
+  plan               OrganizationPlan   @default(STARTER)
+  subscriptionStatus SubscriptionStatus @default(TRIAL)
+  trialStartedAt     DateTime           @default(now())
+  trialEndsAt        DateTime
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  members            OrganizationMember[]
+  vehicles           Vehicle[]
+  stages             WorkflowStage[]
+  tasks              Task[]
+  photos             VehiclePhoto[]
+  activityLogs       ActivityLog[]
+}
+
+model OrganizationMember {
+  id             String           @id @default(cuid())
+  organizationId String
+  userId         String
+  role           OrganizationRole
+  createdAt      DateTime         @default(now())
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+}
+
+model WorkflowStage {
+  id               String       @id @default(cuid())
+  organizationId   String
+  name             String
+  description      String?
+  position         Int
+  defaultDueHours  Int?
+  isFinalStage     Boolean      @default(false)
+  isActive         Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  vehicleStages    VehicleStage[]
+
+  @@unique([organizationId, position])
+}
+
+model Vehicle {
+  id                    String               @id @default(cuid())
+  organizationId        String
+  licensePlate          String?
+  vin                   String?
+  make                  String
+  model                 String
+  variant               String?
+  year                  Int?
+  mileage               Int?
+  fuelType              String?
+  transmission          String?
+  color                 String?
+  stockNumber           String?
+  purchaseDate          DateTime?
+  arrivalDate           DateTime
+  targetReadyDate       DateTime?
+  readyAt               DateTime?
+  status                VehicleStatus        @default(INTAKE)
+  priority              Priority             @default(NORMAL)
+  assignedManagerId     String?
+  coverImageUrl         String?
+  intakeNotes           String?
+  intakeNumberOfKeys    Int?
+  intakeServiceHistory  IntakeServiceHistory @default(UNKNOWN)
+  intakeWarningLights   Boolean?
+  intakeVisibleDamage   Boolean?
+  intakeApkExpiration   DateTime?
+  intakeFuelLevel       Int?
+  archivedAt            DateTime?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  organization          Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedManager       User?                @relation("VehicleManager", fields: [assignedManagerId], references: [id])
+  stages                VehicleStage[]
+  tasks                 Task[]
+  photos                VehiclePhoto[]
+  intakeIssues          IntakeIssue[]
+  notes                 VehicleNote[]
+  activityLogs          ActivityLog[]
+}
+
+model VehicleStage {
+  id              String      @id @default(cuid())
+  vehicleId       String
+  workflowStageId String
+  status          StageStatus @default(NOT_STARTED)
+  startedAt       DateTime?
+  completedAt     DateTime?
+  dueAt           DateTime?
+  vehicle         Vehicle     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  workflowStage   WorkflowStage @relation(fields: [workflowStageId], references: [id], onDelete: Cascade)
+  tasks           Task[]
+
+  @@unique([vehicleId, workflowStageId])
+}
+
+model Task {
+  id            String      @id @default(cuid())
+  organizationId String
+  vehicleId     String
+  vehicleStageId String?
+  title         String
+  description   String?
+  status        TaskStatus  @default(OPEN)
+  priority      Priority    @default(NORMAL)
+  assignedToId  String?
+  createdById   String
+  blockedReason String?
+  dueAt         DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  organization  Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  vehicle       Vehicle     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  vehicleStage  VehicleStage? @relation(fields: [vehicleStageId], references: [id], onDelete: SetNull)
+  assignedTo    User?       @relation("TaskAssignedTo", fields: [assignedToId], references: [id])
+  createdBy     User        @relation("TaskCreatedBy", fields: [createdById], references: [id])
+  photos        VehiclePhoto[]
+  notes         VehicleNote[]
+  activities    ActivityLog[]
+}
+
+model IntakeIssue {
+  id            String    @id @default(cuid())
+  vehicleId     String
+  category      IssueCategory
+  description   String
+  severity      Priority  @default(NORMAL)
+  photoUrl      String?
+  resolvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  vehicle       Vehicle    @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+}
+
+model VehiclePhoto {
+  id               String      @id @default(cuid())
+  organizationId   String
+  vehicleId        String
+  taskId           String?
+  type             PhotoType   @default(OTHER)
+  storageKey       String
+  originalFilename String
+  mimeType         String
+  size             Int
+  uploadedById     String
+  createdAt        DateTime    @default(now())
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  vehicle          Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  task             Task?        @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  uploadedBy       User         @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+}
+
+model VehicleNote {
+  id         String   @id @default(cuid())
+  vehicleId  String
+  taskId     String?
+  authorId   String
+  content    String
+  createdAt  DateTime @default(now())
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  task       Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model ActivityLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  vehicleId      String?
+  taskId         String?
+  actorId        String?
+  type           String
+  message        String
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  vehicle        Vehicle?  @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  task           Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  actor          User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
