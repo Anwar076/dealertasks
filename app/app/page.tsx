@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { requireMembership } from "@/lib/tenant";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { formatRelativeDuration } from "@/lib/format";
 import { calculateDelay, formatDelayDutch } from "@/lib/delay";
 
 export default async function DashboardPage() {

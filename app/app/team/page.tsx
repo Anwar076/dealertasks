@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireMembership } from "@/lib/tenant";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { OrganizationRole } from "@prisma/client";
 
 export default async function TeamPage() {
   const membership = await requireMembership();
@@ -21,7 +20,7 @@ export default async function TeamPage() {
     _count: true,
   });
 
-  const canManage = [OrganizationRole.OWNER, OrganizationRole.ADMIN].includes(membership.role);
+  const canManage = membership.role === "OWNER" || membership.role === "ADMIN";
 
   return (
     <div className="space-y-5">

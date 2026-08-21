@@ -12,13 +12,13 @@ export async function savePrivateFile({
   extension: string;
 }) {
   const key = `${new Date().getFullYear()}/${randomUUID()}.${extension}`;
-  const fullPath = path.join(process.cwd(), PRIVATE_STORAGE_DIR, key);
+  const fullPath = path.join(/* turbopackIgnore: true */ process.cwd(), PRIVATE_STORAGE_DIR, key);
   await mkdir(path.dirname(fullPath), { recursive: true });
   await writeFile(fullPath, bytes);
   return key;
 }
 
 export async function readPrivateFile(key: string) {
-  const fullPath = path.join(process.cwd(), PRIVATE_STORAGE_DIR, key);
+  const fullPath = path.join(/* turbopackIgnore: true */ process.cwd(), PRIVATE_STORAGE_DIR, key);
   return readFile(fullPath);
 }

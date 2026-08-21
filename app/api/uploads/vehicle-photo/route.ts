@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const vehicleId = String(formData.get("vehicleId") || "");
     const file = formData.get("file");
     const type = String(formData.get("type") || "OTHER") as PhotoType;
-    const taskId = (formData.get("taskId") as string) || null;
+    const taskId = (formData.get("taskId") as string) || undefined;
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Geen bestand geüpload." }, { status: 400 });

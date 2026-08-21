@@ -1,4 +1,4 @@
-import { formatDuration, intervalToDuration, isPast } from "date-fns";
+import { formatDuration, intervalToDuration } from "date-fns";
 
 export function calculateDelay({
   targetDate,
@@ -7,7 +7,7 @@ export function calculateDelay({
   targetDate?: Date | null;
   now?: Date;
 }) {
-  if (!targetDate || !isPast(targetDate)) {
+  if (!targetDate || now.getTime() <= targetDate.getTime()) {
     return null;
   }
   return intervalToDuration({ start: targetDate, end: now });

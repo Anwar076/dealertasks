@@ -19,7 +19,7 @@ export async function registerAction(formData: FormData) {
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Registratie mislukt." };
+    throw new Error(parsed.error.issues[0]?.message ?? "Registratie mislukt.");
   }
 
   const existing = await prisma.user.findUnique({
@@ -27,7 +27,7 @@ export async function registerAction(formData: FormData) {
   });
 
   if (existing) {
-    return { error: "Er bestaat al een account met dit e-mailadres." };
+    throw new Error("Er bestaat al een account met dit e-mailadres.");
   }
 
   const passwordHash = await bcrypt.hash(parsed.data.password, 12);
@@ -56,7 +56,7 @@ export async function loginAction(formData: FormData) {
     });
   } catch (error) {
     if (error instanceof AuthError) {
-      return { error: "Inloggen mislukt. Controleer je gegevens." };
+      throw new Error("Inloggen mislukt. Controleer je gegevens.");
     }
     throw error;
   }
@@ -73,7 +73,7 @@ export async function onboardingAction(formData: FormData) {
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Onboarding mislukt." };
+    throw new Error(parsed.error.issues[0]?.message ?? "Onboarding mislukt.");
   }
 
   const name = parsed.data.organizationName;

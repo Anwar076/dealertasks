@@ -32,7 +32,7 @@ export async function createVehicleAction(formData: FormData) {
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Voertuig toevoegen mislukt." };
+    throw new Error(parsed.error.issues[0]?.message ?? "Voertuig toevoegen mislukt.");
   }
 
   const stages = await prisma.workflowStage.findMany({
@@ -41,7 +41,7 @@ export async function createVehicleAction(formData: FormData) {
   });
 
   if (!stages.length) {
-    return { error: "Er is geen workflow geconfigureerd." };
+    throw new Error("Er is geen workflow geconfigureerd.");
   }
 
   const vehicle = await prisma.vehicle.create({
@@ -111,13 +111,13 @@ export async function createTaskAction(formData: FormData) {
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Taak aanmaken mislukt." };
+    throw new Error(parsed.error.issues[0]?.message ?? "Taak aanmaken mislukt.");
   }
 
   const vehicle = await prisma.vehicle.findFirst({
     where: { id: parsed.data.vehicleId, organizationId: membership.organizationId },
   });
-  if (!vehicle) return { error: "Je hebt geen toegang tot dit voertuig." };
+  if (!vehicle) throw new Error("Je hebt geen toegang tot dit voertuig.");
 
   const task = await prisma.task.create({
     data: {
@@ -151,7 +151,7 @@ async function updateTaskStatus(taskId: string, status: TaskStatus, blockedReaso
   const task = await prisma.task.findFirst({
     where: { id: taskId, organizationId: membership.organizationId },
   });
-  if (!task) return { error: "Taak niet gevonden." };
+  if (!task) throw new Error("Taak niet gevonden.");
 
   await prisma.task.update({
     where: { id: task.id },
@@ -198,13 +198,13 @@ export async function addVehicleNoteAction(formData: FormData) {
   const vehicleId = String(formData.get("vehicleId"));
   const content = String(formData.get("content"));
   if (!content.trim()) {
-    return { error: "Vul een notitie in." };
+    throw new Error("Vul een notitie in.");
   }
 
   const vehicle = await prisma.vehicle.findFirst({
     where: { id: vehicleId, organizationId: membership.organizationId },
   });
-  if (!vehicle) return { error: "Je hebt geen toegang tot dit voertuig." };
+  if (!vehicle) throw new Error("Je hebt geen toegang tot dit voertuig.");
 
   await prisma.vehicleNote.create({
     data: {
@@ -241,7 +241,7 @@ export async function completeStageAction(formData: FormData) {
     },
   });
 
-  if (!current) return { error: "Fase niet gevonden." };
+  if (!current) throw new Error("Fase niet gevonden.");
 
   await prisma.$transaction(async (tx) => {
     await tx.vehicleStage.update({
@@ -302,7 +302,7 @@ export async function archiveVehicleAction(formData: FormData) {
   const vehicle = await prisma.vehicle.findFirst({
     where: { id: vehicleId, organizationId: membership.organizationId },
   });
-  if (!vehicle) return { error: "Voertuig niet gevonden." };
+  if (!vehicle) throw new Error("Voertuig niet gevonden.");
 
   await prisma.vehicle.update({
     where: { id: vehicleId },
